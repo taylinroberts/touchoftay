@@ -1,0 +1,340 @@
+body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background:#fff0f6;
+    color:#333;
+    }
+    
+    /* HEADER */
+    
+    header{
+    text-align:center;
+    padding:30px;
+    background:white;
+    box-shadow:0 3px 10px rgba(0,0,0,0.1);
+    }
+    
+    header h1{
+    font-family:'Artifika';
+    color:#ff4da6;
+    font-size:40px;
+    }
+    
+    
+    /* INTRO SECTION */
+    
+    .intro{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:40px;
+    padding:60px;
+    flex-wrap:wrap;
+    }
+    
+    .intro-text{
+    max-width:400px;
+    }
+    
+    .intro-image img{
+    width:250px;
+    border-radius:20px;
+    box-shadow:0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    
+    /* BUBBLES */
+    
+    .info-bubbles{
+    display:flex;
+    justify-content:center;
+    gap:40px;
+    padding:40px;
+    flex-wrap:wrap;
+    }
+    
+    .bubble{
+    background:white;
+    padding:30px;
+    border-radius:50px;
+    width:250px;
+    text-align:center;
+    box-shadow:0 10px 20px rgba(0,0,0,0.1);
+    border:3px solid #ffc0db;
+    }
+    
+    .bubble h3{
+    color:#ff4da6;
+    }
+    
+    
+    /* GALLERY */
+    
+    .booking-gallery{
+    padding:60px;
+    display:flex;
+    justify-content:center;
+    }
+    
+    .gallery{
+    position:relative;
+    display:flex;
+    gap:20px;
+    }
+    
+    .gallery img{
+    width:200px;
+    height:250px;
+    object-fit:cover;
+    border-radius:20px;
+    box-shadow:0 10px 20px rgba(0,0,0,0.15);
+    }
+    
+    
+    /* BOOK BUTTON OVERLAY */
+    
+    .booking-overlay{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -50%);
+    }
+    
+    .booking-overlay button{
+    padding:15px 60px;
+    font-size:18px;
+    border:none;
+    background:#ff4da6;
+    color:white;
+    border-radius:30px;
+    cursor:pointer;
+    box-shadow:0 5px 15px rgba(0,0,0,0.2);
+    }
+    
+    .booking-overlay button:hover{
+    background:#ff1f8c;
+    }
+    
+    
+    /* FOOTER */
+    
+    footer{
+    text-align:center;
+    padding:30px;
+    margin-top:40px;
+    background:white;
+    /* clickable logo */
+    }
+.logo{
+    font-family:'Artifika';
+    font-size:40px;
+    color:#ff4da6;
+    text-decoration:none;
+    }
+    
+    
+    /* policies box */
+    
+    .policies{
+    max-width:700px;
+    margin:40px auto;
+    background:white;
+    padding:40px;
+    text-align:center;
+    border-radius:25px;
+    box-shadow:0 10px 20px rgba(0,0,0,0.1);
+    border:3px solid #ffc0db;
+    }
+    
+    
+    /* services section */
+    
+    .services{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:25px;
+    margin-top:40px;
+    }
+    
+    
+    /* service boxes */
+    
+    .service-box{
+    background:white;
+    padding:30px;
+    width:220px;
+    text-align:center;
+    border-radius:20px;
+    box-shadow:0 10px 20px rgba(0,0,0,0.1);
+    border:3px solid #ffc0db;
+    }
+    
+    
+    /* style buttons */
+    
+    .service-box button{
+    margin-top:15px;
+    padding:10px 25px;
+    background:#ff4da6;
+    color:white;
+    text-align: center;
+    border:none;
+    border-radius:20px;
+    cursor:pointer;
+    font-size:16px;
+    }
+    
+    .service-box button:hover{
+    background:#ff1f8c;
+    }
+    
+    /* back button */
+
+.back-button{
+    margin:20px 40px;
+    }
+    
+    .back-button a{
+    text-decoration:none;
+    color:#ff4da6;
+    font-weight:600;
+    }
+    
+    
+    /* page title */
+    
+    .page-title{
+    text-align:center;
+    font-size:32px;
+    margin-bottom:30px;
+    }
+    
+    
+    /* style container */
+    
+    .style-options{
+    display:flex;
+    flex-direction:column;
+    gap:25px;
+    max-width:700px;
+    margin:auto;
+    }
+    
+    
+    /* service boxes */
+    
+    .style-box{
+    background:white;
+    padding:25px;
+    border-radius:20px;
+    border:3px solid #ffc0db;
+    box-shadow:0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    
+    /* header inside box */
+    
+    .style-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    text-align: center;
+    margin-bottom:10px;
+    }
+    
+    
+    /* select button */
+    
+    .select-btn{
+    display:block;
+    margin-top:15px;
+    padding:10px 25px;
+    background:#ff4da6;
+    color:white;
+    text-align: center;
+    border:none;
+    border-radius:20px;
+    cursor:pointer;
+    }
+    
+    .select-btn:hover{
+    background:#ff1f8c;
+    }
+
+    /* style content: image + description side by side */
+
+.style-content{
+    display:flex;
+    gap:15px;
+    align-items:flex-start;
+    margin-top:10px;
+    }
+    
+    .style-content img{
+    width:250px;
+    height:250px;
+    object-fit:cover;
+    border-radius:15px;
+    border:2px solid #ffc0db;
+    }
+    
+    .style-content p{
+    flex:1;
+    margin:0;
+    }
+    .booking-container{
+        text-align:left;
+        max-width:600px;
+        margin:auto;
+        background:white;
+        padding:30px;
+        border-radius:20px;
+        border:3px solid #ffc0db;
+        box-shadow:0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .addons{
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            margin-top:10px;
+            margin-bottom:20px;
+            }
+            
+            .addon-item{
+            display:flex;
+            align-items:center;
+            gap:10px;
+            width:100%;
+            }
+            
+            .addon-item input{
+            width:18px;
+            height:18px;
+            margin:0;
+            flex-shrink:0;
+            }
+        
+        
+        input, select, textarea{
+        width:100%;
+        padding:10px;
+        margin-top:5px;
+        margin-bottom:15px;
+        border-radius:10px;
+        border:1px solid #ccc;
+        }
+        
+        form button{
+        background:#ff4da6;
+        color:white;
+        border:none;
+        padding:12px;
+        border-radius:20px;
+        cursor:pointer;
+        }
+        
+        form button:hover{
+        background:#ff1f8c;
+        }

@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin | TouchOfTay</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    font-family: 'Georgia', serif;
+    background: #fff0f6;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Loading Screen ── */
+  #loadingScreen{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .spinner{
+    width: 44px; height: 44px;
+    border: 4px solid #ffd6ec;
+    border-top-color: #ff4da6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  #loadingScreen p{ color:#ff4da6; font-size:15px; }
+
+  /* ── Login ── */
+  #loginScreen{
+    display: none;
+    background: white;
+    border-radius: 20px;
+    padding: 50px 40px;
+    box-shadow: 0 8px 30px rgba(255,77,166,0.15);
+    text-align: center;
+    width: 340px;
+  }
+  #loginScreen h2{ color:#ff4da6; font-size:26px; margin-bottom:8px; }
+  #loginScreen p{ color:#aaa; font-size:14px; margin-bottom:28px; }
+  #loginScreen input{
+    width:100%; padding:12px 16px; border:2px solid #f0f0f0;
+    border-radius:12px; font-size:15px; margin-bottom:14px;
+    outline:none; transition:border 0.2s;
+  }
+  #loginScreen input:focus{ border-color:#ff4da6; }
+  #loginScreen button{
+    width:100%; padding:13px; background:#ff4da6; color:white;
+    border:none; border-radius:20px; font-size:15px; cursor:pointer;
+  }
+  #loginScreen button:hover{ background:#e0008a; }
+  #loginError{ color:#e00; font-size:13px; margin-top:10px; display:none; }
+
+  /* ── Dashboard ── */
+  #adminScreen{ display:none; width:100%; max-width:700px; padding:30px 20px; }
+
+  .admin-header{ text-align:center; margin-bottom:30px; }
+  .admin-header h1{ color:#ff4da6; font-size:28px; }
+  .admin-header p{ color:#aaa; font-size:14px; margin-top:4px; }
+
+  .admin-card{
+    background:white; border-radius:20px; padding:28px;
+    box-shadow:0 5px 20px rgba(0,0,0,0.08); margin-bottom:24px;
+  }
+  .admin-card h3{
+    color:#333; font-size:17px; margin-bottom:14px;
+    padding-bottom:10px; border-bottom:2px solid #fff0f6;
+  }
+
+  .instructions{ font-size:13px; color:#999; margin-bottom:14px; line-height:1.5; }
+
+  /* Flatpickr */
+  .flatpickr-calendar{ box-shadow:none !important; }
+  .flatpickr-day.admin-blocked{
+    background:#f0f0f0 !important; color:#aaa !important;
+    border-color:#ddd !important; text-decoration:line-through !important;
+  }
+  .flatpickr-day.admin-blocked:hover{
+    background:#ffe0f0 !important; color:#ff4da6 !important;
+    text-decoration:none !important;
+  }
+  .flatpickr-day.has-hours{
+    background:#fff0f6 !important; color:#ff4da6 !important;
+    border-color:#ffb3d9 !important; font-weight:bold !important;
+  }
+
+  /* Tabs */
+  .tabs{ display:flex; gap:10px; margin-bottom:20px; }
+  .tab-btn{
+    flex:1; padding:10px; border:2px solid #f0f0f0; background:white;
+    border-radius:12px; font-size:14px; cursor:pointer; color:#aaa;
+    font-family:Georgia,serif; transition:all 0.2s;
+  }
+  .tab-btn.active{ border-color:#ff4da6; color:#ff4da6; background:#fff0f6; }
+
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  /* Hour block form */
+  .hour-form{ display:flex; flex-direction:column; gap:12px; margin-top:4px; }
+  .hour-form label{ font-size:13px; color:#888; margin-bottom:2px; display:block; }
+  .hour-form select, .hour-form input[type="date"]{
+    width:100%; padding:10px 14px; border:2px solid #f0f0f0;
+    border-radius:12px; font-size:14px; outline:none;
+    font-family:Georgia,serif; transition:border 0.2s; background:white;
+  }
+  .hour-form select:focus, .hour-form input[type="date"]:focus{ border-color:#ff4da6; }
+  .time-row{ display:flex; gap:12px; }
+  .time-row > div{ flex:1; }
+  .add-btn{
+    padding:12px; background:#ff4da6; color:white; border:none;
+    border-radius:20px; font-size:15px; cursor:pointer; margin-top:4px;
+    font-family:Georgia,serif;
+  }
+  .add-btn:hover{ background:#e0008a; }
+
+  /* Blocked list */
+  .blocked-list{
+    display:flex; flex-direction:column; gap:10px;
+    max-height:300px; overflow-y:auto;
+  }
+  .blocked-item{
+    display:flex; align-items:center; justify-content:space-between;
+    background:#fff0f6; border-radius:12px; padding:10px 16px; gap:12px;
+  }
+  .blocked-item .info{ flex:1; }
+  .blocked-item .info .label{ font-size:12px; color:#ff4da6; font-weight:bold; text-transform:uppercase; letter-spacing:0.5px; }
+  .blocked-item .info .detail{ font-size:13px; color:#555; margin-top:2px; }
+  .blocked-item .remove-btn{
+    background:none; border:none; color:#ff4da6;
+    font-size:20px; cursor:pointer; padding:0 4px; line-height:1;
+  }
+  .blocked-item .remove-btn:hover{ color:#e00; }
+  .empty-msg{ color:#bbb; font-size:14px; text-align:center; padding:20px 0; }
+
+  /* Toast */
+  #toast{
+    position:fixed; bottom:30px; left:50%; transform:translateX(-50%);
+    background:#333; color:white; padding:12px 24px; border-radius:20px;
+    font-size:14px; opacity:0; transition:opacity 0.3s; pointer-events:none;
+    white-space:nowrap;
+  }
+  #toast.show{ opacity:1; }
+
+  #logoutBtn{
+    background:none; border:1px solid #ddd; color:#aaa;
+    padding:8px 20px; border-radius:20px; cursor:pointer;
+    font-size:13px; margin-top:10px;
+  }
+  #logoutBtn:hover{ border-color:#ff4da6; color:#ff4da6; }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loadingScreen">
+  <div class="spinner"></div>
+  <p>Loading...</p>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <h2>TouchOfTay</h2>
+  <p>Admin Access Only</p>
+  <input type="password" id="passwordInput" placeholder="Enter password">
+  <button onclick="checkPassword()">Enter</button>
+  <div id="loginError">Incorrect password. Try again.</div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div id="adminScreen">
+  <div class="admin-header">
+    <h1>TouchOfTay Admin</h1>
+    <p>Manage your schedule</p>
+  </div>
+
+  <div class="admin-card">
+    <h3>Block Off Time</h3>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('days')">Full Days</button>
+      <button class="tab-btn"        onclick="switchTab('hours')">Hour Ranges</button>
+    </div>
+
+    <!-- Full Day Tab -->
+    <div class="tab-panel active" id="tab-days">
+      <p class="instructions">Click a date to block the entire day. Click it again to unblock. Blocked days show as greyed out on the booking page.</p>
+      <div id="adminCalendar"></div>
+    </div>
+
+    <!-- Hour Range Tab -->
+    <div class="tab-panel" id="tab-hours">
+      <p class="instructions">Pick a date and time range to block specific hours. Those slots will be greyed out on the booking page for that day.</p>
+      <div class="hour-form">
+        <div>
+          <label>Date</label>
+          <input type="date" id="hourDate" min="">
+        </div>
+        <div class="time-row">
+          <div>
+            <label>From</label>
+            <select id="hourFrom"></select>
+          </div>
+          <div>
+            <label>To</label>
+            <select id="hourTo"></select>
+          </div>
+        </div>
+        <button class="add-btn" onclick="addHourBlock()">+ Block These Hours</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <h3>Currently Blocked</h3>
+    <div class="blocked-list" id="blockedList"></div>
+  </div>
+
+  <div style="text-align:center;">
+    <button id="logoutBtn" onclick="logout()">Log Out</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxDlsIB_4fceDIOdLn5912hxN9pGL3a5bgSMsmbAOFVtwR_mxTrQ23jOuX2MsDQ3JhY/exec";
+const PASSWORD   = "Lani317";
+
+let blockedDates = [];
+let blockedHours = [];
+let calendarInstance = null;
+
+const ALL_TIMES = [
+  "8:00 AM","9:00 AM","10:00 AM","11:00 AM",
+  "12:00 PM","1:00 PM","2:00 PM","3:00 PM",
+  "4:00 PM","5:00 PM","6:00 PM","7:00 PM",
+  "8:00 PM","9:00 PM","10:00 PM"
+];
+
+/* ── PAGE LOAD: pre-fetch data then show login ── */
+window.addEventListener("load", async function() {
+  await loadBlockedData();
+  document.getElementById("loadingScreen").style.display = "none";
+  document.getElementById("loginScreen").style.display   = "block";
+});
+
+/* ── LOGIN ── */
+function checkPassword() {
+  const val = document.getElementById("passwordInput").value;
+  if (val === PASSWORD) {
+    document.getElementById("loginScreen").style.display  = "none";
+    document.getElementById("adminScreen").style.display  = "block";
+    initAdmin();
+  } else {
+    document.getElementById("loginError").style.display = "block";
+  }
+}
+document.getElementById("passwordInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") checkPassword();
+});
+function logout() {
+  document.getElementById("adminScreen").style.display = "none";
+  document.getElementById("loginScreen").style.display = "block";
+  document.getElementById("passwordInput").value = "";
+}
+
+/* ── TABS ── */
+function switchTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach((b, i) => {
+    b.classList.toggle("active", (tab === "days" && i === 0) || (tab === "hours" && i === 1));
+  });
+  document.getElementById("tab-days").classList.toggle("active",  tab === "days");
+  document.getElementById("tab-hours").classList.toggle("active", tab === "hours");
+}
+
+/* ── INIT DASHBOARD ── */
+function initAdmin() {
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("hourDate").min   = today;
+  document.getElementById("hourDate").value = today;
+  populateTimeSelects();
+  setupCalendar();
+  renderBlockedList();
+}
+
+function populateTimeSelects() {
+  ["hourFrom", "hourTo"].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = "";
+    ALL_TIMES.forEach(t => {
+      const opt = document.createElement("option");
+      opt.value       = to24(t);
+      opt.textContent = t;
+      sel.appendChild(opt);
+    });
+  });
+  document.getElementById("hourFrom").value = "08:00";
+  document.getElementById("hourTo").value   = "12:00";
+}
+
+/* ── LOAD DATA FROM SHEET ── */
+async function loadBlockedData() {
+  try {
+    const res  = await fetch(SCRIPT_URL + "?type=blocked");
+    const data = await res.json();
+    console.log("RAW data from sheet:", JSON.stringify(data));
+    blockedDates = data.blocked      || [];
+    blockedHours = (data.blockedHours || []).map(h => ({
+      date: String(h.date || "").trim(),
+      from: normalizeHHMM(h.from),
+      to:   normalizeHHMM(h.to)
+    })).filter(h => h.date && h.from && h.to);
+  } catch(e) {
+    console.error("Could not load blocked data", e);
+  }
+}
+
+/* Normalize whatever Google Sheets sends back into "HH:MM" */
+function normalizeHHMM(val) {
+  if (!val) return "";
+  const s = String(val).trim();
+
+  // Already HH:MM or H:MM
+  if (/^\d{1,2}:\d{2}$/.test(s)) {
+    const [h, m] = s.split(":").map(Number);
+    return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
+  }
+
+  // Google sometimes returns a full ISO date string for time-only cells
+  // e.g. "1899-12-30T08:00:00.000Z"
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    const h = d.getUTCHours();
+    const m = d.getUTCMinutes();
+    return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
+  }
+
+  // "8:00 AM" style
+  const ampm = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (ampm) {
+    let h = parseInt(ampm[1]);
+    const m = parseInt(ampm[2]);
+    const mod = ampm[3].toUpperCase();
+    if (mod === "PM" && h < 12) h += 12;
+    if (mod === "AM" && h === 12) h = 0;
+    return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
+  }
+
+  return "";
+}
+
+/* ── SETUP CALENDAR ── */
+function setupCalendar() {
+  if (calendarInstance) { calendarInstance.destroy(); }
+  calendarInstance = flatpickr("#adminCalendar", {
+    inline:  true,
+    minDate: "today",
+
+    onDayCreate: function(dObj, dStr, fp, dayElem) {
+      const dateStr = formatDate(dayElem.dateObj);
+      if (blockedDates.includes(dateStr)) {
+        dayElem.classList.add("admin-blocked");
+      } else if (blockedHours.some(h => h.date === dateStr)) {
+        dayElem.classList.add("has-hours");
+      }
+    },
+
+    onChange: function(selectedDates, dateStr) {
+      if (!dateStr) return;
+      toggleBlockedDate(dateStr);
+      calendarInstance.clear();
+    }
+  });
+}
+
+/* ── TOGGLE FULL DAY ── */
+async function toggleBlockedDate(dateStr) {
+  const isBlocked = blockedDates.includes(dateStr);
+  if (isBlocked) {
+    blockedDates = blockedDates.filter(d => d !== dateStr);
+    showToast(formatDisplay(dateStr) + " unblocked");
+  } else {
+    blockedDates.push(dateStr);
+    blockedDates.sort();
+    showToast(formatDisplay(dateStr) + " blocked all day");
+  }
+  renderBlockedList();
+  refreshCalendarDays();
+  await saveAll();
+}
+
+/* ── ADD HOUR BLOCK ── */
+async function addHourBlock() {
+  const date = document.getElementById("hourDate").value;
+  const from = document.getElementById("hourFrom").value;
+  const to   = document.getElementById("hourTo").value;
+
+  if (!date) { showToast("Please pick a date"); return; }
+  if (from >= to) { showToast("'From' must be before 'To'"); return; }
+
+  const exists = blockedHours.some(h => h.date === date && h.from === from && h.to === to);
+  if (exists) { showToast("Already blocked!"); return; }
+
+  blockedHours.push({ date, from, to });
+  blockedHours.sort((a, b) => a.date.localeCompare(b.date) || a.from.localeCompare(b.from));
+
+  showToast(formatDisplay(date) + "  " + to12(from) + " - " + to12(to) + " blocked");
+  renderBlockedList();
+  refreshCalendarDays();
+  await saveAll();
+}
+
+/* ── REMOVE HOUR BLOCK ── */
+async function removeHourBlock(idx) {
+  blockedHours.splice(idx, 1);
+  renderBlockedList();
+  refreshCalendarDays();
+  await saveAll();
+  showToast("Hour block removed");
+}
+
+/* ── SAVE ALL ── */
+async function saveAll() {
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode:   "no-cors",
+      body:   JSON.stringify({
+        type:         "blocked",
+        dates:        blockedDates,
+        blockedHours: blockedHours
+      })
+    });
+  } catch(e) {
+    console.error("Could not save", e);
+  }
+}
+
+/* ── REFRESH CALENDAR STYLING ── */
+function refreshCalendarDays() {
+  document.querySelectorAll(".flatpickr-day").forEach(el => {
+    if (!el.dateObj) return;
+    const dateStr = formatDate(el.dateObj);
+    el.classList.remove("admin-blocked", "has-hours");
+    if (blockedDates.includes(dateStr)) {
+      el.classList.add("admin-blocked");
+    } else if (blockedHours.some(h => h.date === dateStr)) {
+      el.classList.add("has-hours");
+    }
+  });
+}
+
+/* ── RENDER BLOCKED LIST ── */
+function renderBlockedList() {
+  const list = document.getElementById("blockedList");
+  list.innerHTML = "";
+
+  if (blockedDates.length === 0 && blockedHours.length === 0) {
+    list.innerHTML = '<p class="empty-msg">Nothing blocked yet.</p>';
+    return;
+  }
+
+  blockedDates.forEach(dateStr => {
+    const item = document.createElement("div");
+    item.classList.add("blocked-item");
+    item.innerHTML = `
+      <div class="info">
+        <div class="label">Full Day</div>
+        <div class="detail">${formatDisplay(dateStr)}</div>
+      </div>
+      <button class="remove-btn" onclick="toggleBlockedDate('${dateStr}')" title="Unblock">x</button>
+    `;
+    list.appendChild(item);
+  });
+
+  blockedHours.forEach((h, idx) => {
+    const item = document.createElement("div");
+    item.classList.add("blocked-item");
+    item.innerHTML = `
+      <div class="info">
+        <div class="label">Hour Block</div>
+        <div class="detail">${formatDisplay(h.date)} &nbsp;·&nbsp; ${to12(h.from)} - ${to12(h.to)}</div>
+      </div>
+      <button class="remove-btn" onclick="removeHourBlock(${idx})" title="Remove">x</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+/* ── HELPERS ── */
+function formatDate(d) {
+  const y  = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${y}-${mo}-${da}`;
+}
+
+function formatDisplay(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  return d.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+}
+
+function to24(t) {
+  const [timePart, mod] = t.split(" ");
+  let [h, m] = timePart.split(":").map(Number);
+  if (mod === "PM" && h < 12) h += 12;
+  if (mod === "AM" && h === 12) h = 0;
+  return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
+}
+
+function to12(t) {
+  if (!t || !t.includes(":")) return t;
+  let [h, m] = t.split(":").map(Number);
+  const mod = h >= 12 ? "PM" : "AM";
+  if (h > 12) h -= 12;
+  if (h === 0) h = 12;
+  return h + ":" + String(m).padStart(2,"0") + " " + mod;
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.innerText = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2500);
+}
+</script>
+</body>
+</html>

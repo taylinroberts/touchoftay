@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Book Appointment | TouchOfTay</title>
+
+<link rel="stylesheet" href="style.css">
+
+<!-- Flatpickr calendar -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<!-- EmailJS -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>emailjs.init("sL-sLVdif4x_kJ4PW");</script>
+
+<style>
+
+/* booking box */
+.booking-container{
+  max-width:600px;
+  margin:auto;
+  background:white;
+  padding:30px;
+  border-radius:20px;
+  box-shadow:0 5px 20px rgba(0,0,0,0.1);
+}
+
+/* add ons */
+.addons{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-bottom:20px;
+}
+
+.addon-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+/* time bubbles */
+.time-slots{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:10px;
+  margin-bottom:20px;
+}
+
+.time-slot{
+  padding:10px 16px;
+  border-radius:20px;
+  border:2px solid pink;
+  cursor:pointer;
+}
+
+.time-slot:hover{
+  background:pink;
+  color:white;
+}
+
+.time-slot.selected{
+  background:#ff4da6;
+  color:white;
+  border-color:#ff4da6;
+}
+
+.time-slot.booked{
+  background:#f0f0f0;
+  color:#aaa;
+  border-color:#ddd;
+  cursor:not-allowed;
+  text-decoration:line-through;
+}
+
+/* Loading overlay — blocks calendar until bookings are fetched */
+#calendar-overlay{
+  position:absolute;
+  top:0; left:0; right:0; bottom:0;
+  background:rgba(255,255,255,0.7);
+  z-index:999;
+  cursor:not-allowed;
+  border-radius:10px;
+}
+#calendar-wrapper{
+  position:relative;
+  display:inline-block;
+  width:100%;
+}
+
+/* Fully-booked day on calendar */
+.flatpickr-day.fully-booked{
+  background:#e0e0e0 !important;
+  color:#aaa !important;
+  border-color:#ccc !important;
+  cursor:default !important;
+  pointer-events:none !important;
+  text-decoration:line-through !important;
+}
+
+/* Sundays / other disabled days */
+.flatpickr-day.flatpickr-disabled{
+  background:#f5f5f5 !important;
+  color:#ccc !important;
+}
+
+/* form */
+form{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* Loading overlay after confirm */
+#loadingOverlay{
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(255,255,255,0.85);
+  z-index: 2000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+#loadingOverlay.active{ display: flex; }
+
+.spinner{
+  width: 48px;
+  height: 48px;
+  border: 4px solid #ffd6ec;
+  border-top-color: #ff4da6;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin{
+  to { transform: rotate(360deg); }
+}
+
+#loadingOverlay p{
+  color: #ff4da6;
+  font-size: 16px;
+  font-family: Georgia, serif;
+}
+
+/* email mismatch */
+#emailError{
+  color: #e00;
+  font-size: 13px;
+  display: none;
+  margin-top: -6px;
+}
+
+/* Review modal overlay */
+#reviewOverlay{
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+#reviewOverlay.active{
+  display: flex;
+}
+
+#reviewModal{
+  background: white;
+  border-radius: 20px;
+  padding: 32px 28px;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+
+#reviewModal h3{
+  color: #ff4da6;
+  font-size: 20px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.review-row{
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #f5f5f5;
+  font-size: 14px;
+  gap: 12px;
+}
+
+.review-row:last-of-type{ border-bottom: none; }
+
+.review-label{
+  color: #aaa;
+  font-weight: bold;
+  min-width: 90px;
+}
+
+.review-value{
+  color: #333;
+  text-align: right;
+}
+
+.review-actions{
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.review-actions button{
+  flex: 1;
+  padding: 12px;
+  border-radius: 20px;
+  font-size: 15px;
+  cursor: pointer;
+  border: none;
+}
+
+#reviewNo{
+  background: #f0f0f0;
+  color: #555;
+}
+
+#reviewNo:hover{ background: #e0e0e0; }
+
+#reviewYes{
+  background: #ff4da6;
+  color: white;
+}
+
+#reviewYes:hover{ background: #e0008a; }
+
+input, textarea{
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #ccc;
+}
+
+button{
+  margin-top:10px;
+  padding:12px;
+  border:none;
+  background:#ff4da6;
+  color:white;
+  border-radius:20px;
+  cursor:pointer;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<header>
+  <a href="index.html" class="logo">TouchOfTay</a>
+</header>
+
+<div style="max-width:600px; margin: 16px auto 0; padding: 0 20px;">
+  <a id="backBtn" href="#" style="
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ff4da6;
+    font-size: 14px;
+    text-decoration: none;
+    font-family: Georgia, serif;
+  ">&#8592; Back to Styles</a>
+</div>
+
+<h2 style="text-align:center;">Complete Your Booking</h2>
+
+<script>
+  // Set back button href to the referring page, or default to index.html
+  (function() {
+    var btn = document.getElementById("backBtn");
+    var ref = document.referrer;
+    if (ref && ref !== window.location.href) {
+      btn.href = ref;
+    } else {
+      btn.href = "booking.html";
+    }
+  })();
+</script>
+
+<div class="booking-container">
+
+  <h3 id="selected-style"></h3>
+
+  <h4>Add Ons</h4>
+
+  <div class="addons">
+    <label class="addon-item"><input type="checkbox"> Boho (Human Hair Blend) +$50</label>
+    <label class="addon-item"><input type="checkbox"> Bring your own Boho +$20</label>
+    <label class="addon-item"><input type="checkbox"> Butt Length +$20</label>
+    <label class="addon-item"><input type="checkbox"> Thigh Length +$35</label>
+    <label class="addon-item"><input type="checkbox"> 1B</label>
+    <label class="addon-item"><input type="checkbox"> 1</label>
+    <label class="addon-item"><input type="checkbox"> 2</label>
+    <label class="addon-item"><input type="checkbox"> 4</label>
+    <label class="addon-item"><input type="checkbox"> 613</label>
+    <label class="addon-item"><input type="checkbox"> 4/27/613 Mix</label>
+    <label class="addon-item"><input type="checkbox"> 350</label>
+    <label class="addon-item"><input type="checkbox"> 27</label>
+  </div>
+
+  <h4>Select Date</h4>
+  <div id="calendar-wrapper">
+    <div id="calendar"></div>
+    <div id="calendar-overlay" title="Loading availability..."></div>
+  </div>
+
+  <h4>Select Time</h4>
+  <div class="time-slots" id="timeSlots"></div>
+
+  <h4>Your Information</h4>
+
+  <form id="bookingForm">
+    <input type="text"  id="firstName" placeholder="First Name"   required>
+    <input type="text"  id="lastName"  placeholder="Last Name"    required>
+    <input type="tel"   id="phone"     placeholder="123-456-7890" maxlength="12" required>
+    <div id="phoneError" style="color:#e00;font-size:13px;display:none;margin-top:-6px;">Please enter a valid phone number (123-456-7890)</div>
+    <input type="email" id="email"        placeholder="Email"           required>
+    <input type="email" id="emailConfirm" placeholder="Confirm Email"    required>
+    <div id="emailError">Emails do not match. Please check and try again.</div>
+    <textarea           id="notes"        placeholder="Notes"></textarea>
+    <button type="submit">Review Booking</button>
+  </form>
+
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <p>Confirming your booking...</p>
+</div>
+
+<!-- REVIEW MODAL -->
+<div id="reviewOverlay">
+  <div id="reviewModal">
+    <h3>Does everything look correct?</h3>
+    <div id="reviewContent"></div>
+    <div class="review-actions">
+      <button id="reviewNo"  onclick="closeReview()">&#9998; Edit</button>
+      <button id="reviewYes" onclick="confirmBooking()">&#10003; Yes, Book It!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+/* ─────────────────────────────────────────
+   STYLE DURATIONS (hours)
+───────────────────────────────────────── */
+const styleDurations = {
+  "Medium Knotless": 8,
+  "Large Knotless": 4,
+  "Medium Fulani Knotless": 8,
+  "Fulani Quick Weave 10-14 Braids": 4,
+  "Fulani Quick Weave 15-20 Braids": 6,
+  "Small Freestyle Stitch": 8,
+  "Medium Freestyle Stitch": 6,
+  "Small Straight Back Stitch": 6,
+  "Medium Straight Back Stitch": 6,
+  "Mens Cornrows": 4,
+  "Mens Singles": 4.5,
+  "Mens Rope Twist": 5,
+  "Mens Flat Twist": 4
+};
+
+/* ─────────────────────────────────────────
+   ADD-ON EXTRA DURATIONS (hours)
+───────────────────────────────────────── */
+const addonDurations = {
+  "boho (human hair blend) +$50": 1.5,
+  "bring your own boho +$20":     1.5,
+  "butt length +$20":             0.5,
+  "thigh length +$35":            1.0
+};
+
+/* Returns total extra hours from checked add-ons */
+function getAddonExtraHours() {
+  let extra = 0;
+  document.querySelectorAll(".addons input:checked").forEach(a => {
+    const label = a.parentElement.innerText.trim().toLowerCase();
+    if (addonDurations[label] !== undefined) {
+      extra += addonDurations[label];
+    }
+  });
+  return extra;
+}
+
+const WORKDAY_END = 22 * 60; // 10 PM in minutes
+
+const allTimes = [
+  "8:00 AM","9:00 AM","10:00 AM","11:00 AM",
+  "12:00 PM","1:00 PM","2:00 PM","3:00 PM",
+  "4:00 PM","5:00 PM","6:00 PM","7:00 PM",
+  "8:00 PM","9:00 PM","10:00 PM"
+];
+
+/* ─────────────────────────────────────────
+   SELECTED STYLE
+───────────────────────────────────────── */
+const params = new URLSearchParams(window.location.search);
+const style  = params.get("style");
+
+document.getElementById("selected-style").innerText =
+  style ? "Style: " + style : "Selected Style";
+
+function getStyleDuration() {
+  if (!style) return 1;
+  if (styleDurations[style] !== undefined) return styleDurations[style];
+  const key = Object.keys(styleDurations).find(
+    k => k.toLowerCase() === style.toLowerCase()
+  );
+  return key ? styleDurations[key] : 1;
+}
+
+/* ─────────────────────────────────────────
+   TIME HELPERS
+───────────────────────────────────────── */
+function timeToMinutes(t) {
+  const [timePart, mod] = t.split(" ");
+  let [h, m] = timePart.split(":").map(Number);
+  if (mod === "PM" && h < 12) h += 12;
+  if (mod === "AM" && h === 12) h = 0;
+  return h * 60 + m;
+}
+
+function normalizeTime(t) {
+  const [timePart, mod] = t.split(" ");
+  let [h, m] = timePart.split(":").map(Number);
+  if (mod === "PM" && h < 12) h += 12;
+  if (mod === "AM" && h === 12) h = 0;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`;
+}
+
+function normalizedToMinutes(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/* ─────────────────────────────────────────
+   LOAD BOOKINGS
+───────────────────────────────────────── */
+const scriptURL = "https://script.google.com/macros/s/AKfycbxDlsIB_4fceDIOdLn5912hxN9pGL3a5bgSMsmbAOFVtwR_mxTrQ23jOuX2MsDQ3JhY/exec";
+
+let bookedTimes  = [];
+let blockedDays  = []; // admin-blocked dates as "YYYY-MM-DD"
+let blockedHours = []; // admin-blocked hour ranges [{date, from, to}]
+
+/* Normalize time strings into HH:MM regardless of what Sheets sends back */
+function normalizeHHMM(val) {
+  if (!val) return "";
+  const s = String(val).trim().replace(/^'/, "");
+
+  // Already HH:MM
+  if (/^\d{1,2}:\d{2}$/.test(s)) {
+    const [h, m] = s.split(":").map(Number);
+    return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
+  }
+  // ISO date string from Sheets (e.g. "1899-12-30T08:00:00.000Z")
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return String(d.getUTCHours()).padStart(2,"0") + ":" + String(d.getUTCMinutes()).padStart(2,"0");
+  }
+  // "8:00 AM" style
+  const ampm = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (ampm) {
+    let h = parseInt(ampm[1]);
+    const m = parseInt(ampm[2]);
+    const mod = ampm[3].toUpperCase();
+    if (mod === "PM" && h < 12) h += 12;
+    if (mod === "AM" && h === 12) h = 0;
+    return String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0");
+  }
+  return s;
+}
+
+async function loadBookings() {
+  try {
+    const [bookingsRes, blockedRes] = await Promise.all([
+      fetch(scriptURL),
+      fetch(scriptURL + "?type=blocked")
+    ]);
+    bookedTimes = await bookingsRes.json();
+    const blockedData = await blockedRes.json();
+    blockedDays  = blockedData.blocked || [];
+    blockedHours = (blockedData.blockedHours || []).map(h => ({
+      date: String(h.date || "").trim(),
+      from: normalizeHHMM(String(h.from || "").replace(/^'/, "").trim()),
+      to:   normalizeHHMM(String(h.to   || "").replace(/^'/, "").trim())
+    })).filter(h => h.date && h.from && h.to);
+    console.log("blockedDays loaded:", blockedDays);
+    console.log("blockedHours loaded:", JSON.stringify(blockedHours));
+  } catch(e) {
+    console.error("Could not load bookings/blocked dates", e);
+  }
+  // Force flatpickr to re-evaluate disable rules now that blockedDays is populated
+  const fp = document.querySelector("#calendar")._flatpickr;
+  if (fp) {
+    fp.set("disable", fp.config.disable); // re-triggers disable evaluation
+    fp.redraw();
+  }
+
+  setTimeout(markFullyBookedDays, 300);
+  // Remove loading overlay now that bookings are loaded
+  const overlay = document.getElementById("calendar-overlay");
+  if (overlay) overlay.remove();
+}
+
+/* ─────────────────────────────────────────
+   BLOCKED RANGES FOR A DATE
+───────────────────────────────────────── */
+function getBlockedRanges(dateStr) {
+  const ranges = [];
+  bookedTimes.forEach(b => {
+    if (b.date.trim() !== dateStr) return;
+    const startMins = normalizedToMinutes(normalizeTime(b.time.trim()));
+    const bookedStyleName = (b.style || "").replace(/^Style:\s*/i, "").trim();
+
+    // Look up style duration
+    let dur = 1;
+    if (styleDurations[bookedStyleName] !== undefined) {
+      dur = styleDurations[bookedStyleName];
+    } else {
+      const key = Object.keys(styleDurations).find(
+        k => k.toLowerCase() === bookedStyleName.toLowerCase()
+      );
+      if (key) dur = styleDurations[key];
+    }
+
+
+    // Add any addon hours that were saved with this booking
+    const savedAddons = String(b.addOns || "").toLowerCase();
+    Object.entries(addonDurations).forEach(([addonKey, addonHrs]) => {
+      if (savedAddons.includes(addonKey)) {
+        dur += addonHrs;
+      }
+    });
+
+    ranges.push({ start: startMins, end: startMins + dur * 60 });
+  });
+  return ranges;
+}
+
+/* ─────────────────────────────────────────
+   IS DAY FULLY BOOKED?
+   True when no slot fits the selected style
+───────────────────────────────────────── */
+function isDayFullyBooked(dateStr) {
+  const durMins = (getStyleDuration() + getAddonExtraHours()) * 60;
+  const blocked = getBlockedRanges(dateStr);
+  return allTimes.every(time => {
+    const s = timeToMinutes(time);
+    const e = s + durMins;
+    return e > WORKDAY_END || blocked.some(r => s < r.end && e > r.start);
+  });
+}
+
+/* ─────────────────────────────────────────
+   MARK FULLY-BOOKED DAYS ON CALENDAR
+   Runs after bookings load and after month change
+───────────────────────────────────────── */
+function markFullyBookedDays() {
+  // Remove stale badges first
+  document.querySelectorAll(".flatpickr-day.fully-booked").forEach(el => {
+    el.classList.remove("fully-booked");
+  });
+
+  const dayEls = document.querySelectorAll(".flatpickr-day");
+  console.log("markFullyBookedDays running, day elements found:", dayEls.length);
+  console.log("bookedTimes loaded:", bookedTimes.length);
+
+  dayEls.forEach(el => {
+    if (el.classList.contains("flatpickr-disabled")) return;
+    if (el.classList.contains("prevMonthDay")) return;
+    if (el.classList.contains("nextMonthDay")) return;
+
+    const label = el.getAttribute("aria-label");
+    if (!label) return;
+
+    const parsed = new Date(label);
+    if (isNaN(parsed.getTime())) return;
+
+    const y   = parsed.getFullYear();
+    const mo  = String(parsed.getMonth() + 1).padStart(2, "0");
+    const day = String(parsed.getDate()).padStart(2, "0");
+    const dateStr = `${y}-${mo}-${day}`;
+
+    const full = isDayFullyBooked(dateStr) || blockedDays.includes(dateStr);
+    if (full) {
+      el.classList.add("fully-booked");
+    }
+  });
+}
+
+/* ─────────────────────────────────────────
+   CALENDAR
+───────────────────────────────────────── */
+flatpickr("#calendar", {
+
+  inline:  true,
+  minDate: "today",
+
+  // Disable Sundays, admin-blocked days, + future months until 24th
+  disable: [
+    function(date) {
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      // Always disable Sundays
+      if (date.getDay() === 0) return true;
+
+      // Disable admin-blocked days
+      const y  = date.getFullYear();
+      const mo = String(date.getMonth() + 1).padStart(2, "0");
+      const da = String(date.getDate()).padStart(2, "0");
+      if (blockedDays.includes(`${y}-${mo}-${da}`)) return true;
+
+      // Figure out which month is currently "open for booking"
+      // Current month is always open
+      // Next month only opens on the 24th of current month
+      const todayMonth = today.getMonth();
+      const todayYear  = today.getFullYear();
+      const todayDate  = today.getDate();
+
+      const dateMonth = date.getMonth();
+      const dateYear  = date.getFullYear();
+
+      // How many months ahead is this date?
+      const monthsAhead = (dateYear - todayYear) * 12 + (dateMonth - todayMonth);
+
+      // Current month: always allowed (minDate handles past dates)
+      if (monthsAhead <= 0) return false;
+
+      // Next month (1 ahead): only open if today >= 24th
+      if (monthsAhead === 1) return todayDate < 24;
+
+      // Month after next (2 ahead): only open if today >= 24th of the month before it
+      // i.e. it opens on the 24th of next month — which means today must be in next month >= 24
+      // Simplified: for each month N ahead, it opens on the 24th of month N-1
+      // So month 2 ahead opens when we're in month 1 ahead and date >= 24
+      // We block it if we haven't reached that 24th yet
+      if (monthsAhead >= 2) {
+        // The opening date for this month is the 24th of (monthsAhead - 1) months from now
+        const openMonth = new Date(todayYear, todayMonth + monthsAhead - 1, 24);
+        return today < openMonth;
+      }
+
+      return false;
+    }
+  ],
+
+  onReady: function() {
+    setTimeout(markFullyBookedDays, 300);
+  },
+
+  onMonthChange: function() {
+    setTimeout(markFullyBookedDays, 300);
+  },
+
+  onChange: function(selectedDates, dateStr) {
+
+    // Re-apply fully-booked badges after flatpickr re-renders on click
+    setTimeout(markFullyBookedDays, 10);
+    setTimeout(markFullyBookedDays, 100);
+    setTimeout(markFullyBookedDays, 300);
+
+    const container = document.getElementById("timeSlots");
+    container.innerHTML = "";
+
+    const durMins    = (getStyleDuration() + getAddonExtraHours()) * 60;
+    const blocked    = getBlockedRanges(dateStr);
+    const adminBlocked = blockedDays.includes(dateStr);
+
+    allTimes.forEach(time => {
+      const slotStart = timeToMinutes(time);
+      const slotEnd   = slotStart + durMins;
+
+      const runsPastClose   = slotEnd > WORKDAY_END;
+      const overlapsBooking = blocked.some(r => slotStart < r.end && slotEnd > r.start);
+
+      // Check if slot falls inside an admin hour block for this date
+      const inHourBlock = blockedHours.some(h => {
+        if (h.date !== dateStr) return false;
+        const blockStart = normalizedToMinutes(h.from);
+        const blockEnd   = normalizedToMinutes(h.to);
+        // Block the slot if it starts within the blocked range
+        return slotStart >= blockStart && slotStart < blockEnd;
+      });
+
+      const unavailable = adminBlocked || runsPastClose || overlapsBooking || inHourBlock;
+
+      const btn = document.createElement("div");
+      btn.classList.add("time-slot");
+      btn.innerText = time;
+
+      if (unavailable) {
+        btn.classList.add("booked");
+        btn.title = runsPastClose ? "Too late in the day for this service" : "Already booked";
+      } else {
+        btn.onclick = function() {
+          document.querySelectorAll(".time-slot").forEach(t => t.classList.remove("selected"));
+          btn.classList.add("selected");
+        };
+      }
+
+      container.appendChild(btn);
+    });
+
+  }
+
+});
+
+// Re-render time slots when add-ons change (duration may change)
+document.querySelectorAll(".addons input[type='checkbox']").forEach(cb => {
+  cb.addEventListener("change", function() {
+    const fp = document.querySelector("#calendar")._flatpickr;
+    if (fp.selectedDates.length > 0) {
+      const dateStr = fp.selectedDates[0].toISOString().split("T")[0];
+      // Trigger onChange manually
+      fp.config.onChange(fp.selectedDates, dateStr);
+    }
+    // Re-check fully booked days since duration changed
+    markFullyBookedDays();
+  });
+});
+
+// Load bookings after calendar initialises
+loadBookings();
+
+
+/* ─────────────────────────────────────────
+   FORM SUBMIT
+───────────────────────────────────────── */
+/* ── PHONE AUTO-FORMAT ── */
+document.getElementById("phone").addEventListener("input", function() {
+  let val = this.value.replace(/\D/g, ""); // strip non-digits
+  if (val.length > 10) val = val.slice(0, 10);
+  if (val.length >= 7) {
+    val = val.slice(0,3) + "-" + val.slice(3,6) + "-" + val.slice(6);
+  } else if (val.length >= 4) {
+    val = val.slice(0,3) + "-" + val.slice(3);
+  }
+  this.value = val;
+  document.getElementById("phoneError").style.display = "none";
+});
+
+let pendingBookingData = null;
+
+/* ── FORM SUBMIT → validate then show review modal ── */
+document.getElementById("bookingForm").addEventListener("submit", function(e) {
+
+  e.preventDefault();
+
+  const selectedTime = document.querySelector(".time-slot.selected");
+  if (!selectedTime) {
+    alert("Please select a time slot");
+    return;
+  }
+
+  // Email match check
+  const email        = document.getElementById("email").value.trim();
+  const emailConfirm = document.getElementById("emailConfirm").value.trim();
+  const emailError   = document.getElementById("emailError");
+
+  if (email !== emailConfirm) {
+    emailError.style.display = "block";
+    document.getElementById("emailConfirm").focus();
+    return;
+  }
+  emailError.style.display = "none";
+
+  // Phone format check
+  const phone      = document.getElementById("phone").value.trim();
+  const phoneError = document.getElementById("phoneError");
+  const phoneRegex = /^\d{3}-\d{3}-\d{4}$/;
+  if (!phoneRegex.test(phone)) {
+    phoneError.style.display = "block";
+    document.getElementById("phone").focus();
+    return;
+  }
+  phoneError.style.display = "none";
+
+  const addOns = [];
+  document.querySelectorAll(".addons input:checked").forEach(a => {
+    addOns.push(a.parentElement.innerText.trim());
+  });
+
+  // Store data for use when confirmed
+  pendingBookingData = {
+    date:      document.querySelector("#calendar")._flatpickr.selectedDates[0]?.toISOString().split("T")[0] || "",
+    time:      selectedTime.innerText,
+    style:     document.getElementById("selected-style").innerText,
+    firstName: document.getElementById("firstName").value.trim(),
+    lastName:  document.getElementById("lastName").value.trim(),
+    phone:     document.getElementById("phone").value.trim(),
+    email:     email,
+    addOns:    addOns.join(", "),
+    notes:     document.getElementById("notes").value.trim()
+  };
+
+  showReview(pendingBookingData);
+});
+
+/* ── SHOW REVIEW MODAL ── */
+function showReview(data) {
+  const rows = [
+    ["Style",    data.style.replace(/^Style:\s*/i, "")],
+    ["Date",     formatReviewDate(data.date)],
+    ["Time",     data.time],
+    ["Name",     data.firstName + " " + data.lastName],
+    ["Phone",    data.phone],
+    ["Email",    data.email],
+    ["Add-Ons",  data.addOns || "None"],
+    ["Notes",    data.notes  || "None"]
+  ];
+
+  const content = document.getElementById("reviewContent");
+  content.innerHTML = rows.map(([label, value]) => `
+    <div class="review-row">
+      <span class="review-label">${label}</span>
+      <span class="review-value">${value}</span>
+    </div>
+  `).join("");
+
+  document.getElementById("reviewOverlay").classList.add("active");
+}
+
+function closeReview() {
+  document.getElementById("reviewOverlay").classList.remove("active");
+}
+
+function formatReviewDate(dateStr) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr + "T12:00:00");
+  return d.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+}
+
+/* ── CONFIRMED → save + send emails ── */
+function confirmBooking() {
+  if (!pendingBookingData) return;
+
+  document.getElementById("reviewOverlay").classList.remove("active");
+
+  const data = pendingBookingData;
+
+  // ── Save to Google Sheet ──
+  fetch(scriptURL, {
+    method: "POST",
+    mode:   "no-cors",
+    body:   JSON.stringify(data)
+  }).catch(() => {});
+
+  // ── EmailJS: send to CLIENT ──
+  const clientParams = {
+    to_email: data.email,
+    to_name:  data.firstName,
+    date:     data.date,
+    time:     data.time,
+    style:    data.style,
+    addons:   data.addOns || "None",
+    notes:    data.notes  || "None"
+  };
+
+  // ── EmailJS: send copy to OWNER ──
+  const ownerParams = {
+    to_email:     "touchoftay1@gmail.com",
+    to_name:      "TouchOfTay",
+    date:         data.date,
+    time:         data.time,
+    style:        data.style,
+    addons:       data.addOns || "None",
+    notes:        data.notes  || "None",
+    client_name:  data.firstName + " " + data.lastName,
+    client_email: data.email,
+    client_phone: data.phone
+  };
+
+  // Show loading screen
+  document.getElementById("loadingOverlay").classList.add("active");
+
+  Promise.all([
+    emailjs.send("service_slajkvo", "template_xl7v13g", clientParams),
+    emailjs.send("service_slajkvo", "template_ordmf8r", ownerParams)
+  ])
+  .then(() => {
+    document.getElementById("loadingOverlay").classList.remove("active");
+    alert("Appointment Confirmed! Thank you for booking TouchOfTay :)");
+    window.location.href = "index.html";
+  })
+  .catch((err) => {
+    document.getElementById("loadingOverlay").classList.remove("active");
+    console.error("EmailJS error:", JSON.stringify(err));
+    alert("EmailJS error: " + (err.text || err.message || JSON.stringify(err)));
+  });
+}
+
+</script>
+
+</body>
+</html>
